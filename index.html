@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CNC LAND — فاکتور</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#09111f">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g1:#f5c842;--g2:#c8a200;--g3:#e8b800;
+  --dark:#09111f;--navy:#0f1c35;--bg:#d8e4f0;
+  --red:#b91c1c;--green:#166534
+}
+body{font-family:Tahoma,Arial,sans-serif;background:var(--bg);min-height:100vh;direction:rtl;color:#111}
+input,select,textarea,button{font-family:Tahoma,Arial,sans-serif}
+input,select,textarea{direction:rtl;text-align:right;color:#111}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--g2);outline-offset:1px}
+button{cursor:pointer;transition:all .15s}
+button:active{transform:scale(.96)}
+
+/* VOICE BTN */
+.mic{width:28px;height:28px;border-radius:50%;border:none;background:rgba(200,162,0,.14);color:var(--g2);font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mic:hover{background:rgba(200,162,0,.28)}
+.mic.on{background:#dc2626;color:#fff;animation:bl .8s infinite}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.35}}
+
+.vf{display:flex;align-items:center;gap:4px;width:100%}
+.vf input,.vf select,.vf textarea{flex:1;padding:6px 9px;border:1.5px solid #bfcad6;border-radius:7px;background:#fff;font-size:12px}
+.wrap{max-width:1000px;margin:0 auto;padding:14px}
+.card{background:#fff;border-radius:12px;padding:15px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:12px}
+table{width:100%;border-collapse:collapse}
+.th{padding:8px 5px;background:var(--dark);color:var(--g1);font-size:11px;font-weight:700;text-align:center;white-space:nowrap}
+.td{padding:5px 4px;border-bottom:1px solid #edf0f5;font-size:12px;text-align:center;vertical-align:middle}
+.tdr{padding:5px 8px 5px 4px;border-bottom:1px solid #edf0f5;font-size:12px;text-align:right;vertical-align:middle}
+.icard{background:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f0f2f5;transition:background .15s}
+.icard:hover{background:#fffef5}
+.ib{border:none;border-radius:7px;width:32px;height:32px;font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sug{position:absolute;top:100%;right:0;left:0;background:#fff;border:1.5px solid #e5e7eb;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);z-index:100;display:none;max-height:160px;overflow-y:auto}
+.si{padding:8px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid #f5f5f5}.si:hover{background:#fffbeb}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#09111f;color:var(--g1);padding:10px 24px;border-radius:30px;font-size:13px;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.3);z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+@media print{.nopr{display:none!important}#pa{border-radius:0!important;box-shadow:none!important}}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:var(--g2);border-radius:3px}
+
+canvas.logo{display:block;margin:0 auto}
+</style>
+</head>
+<body>
+<div id="toast" style="opacity: 0;">قهوه — ۵۰٬۰۰۰ ریال</div>
+
+<div id="vList" style="">
+  <div style="background:linear-gradient(135deg,#09111f 0%,#0f1c35 55%,#152540 100%);padding:15px 22px;box-shadow:0 5px 24px rgba(0,0,0,.5)">
+    <div style="max-width:1000px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:14px">
+        <canvas id="logo1" class="logo" width="90" height="90"></canvas>
+        <div style="color:#fff">
+          <div style="font-size:18px;font-weight:700">سیستم مدیریت فاکتور</div>
+          <div style="font-size:11px;color:rgba(200,162,0,.85);margin-top:3px">ماشینکاری و طراحی</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap">
+        <button onclick="openNew()" style="background:linear-gradient(135deg,#c8a200,#f5c842);color:#09111f;border:none;border-radius:10px;padding:10px 20px;font-weight:700;font-size:13px;box-shadow:0 3px 12px rgba(200,162,0,.4)">+ فاکتور جدید</button>
+        <button onclick="openExpenses()" style="background:linear-gradient(135deg,#7c3aed,#9333ea);color:#fff;border:none;border-radius:10px;padding:10px 20px;font-weight:700;font-size:13px;box-shadow:0 3px 12px rgba(124,58,237,.4)">💳 هزینه&zwnj;های روزانه</button>
+        <button onclick="exportData()" style="background:rgba(255,255,255,.1);color:#c8a200;border:1px solid rgba(200,162,0,.4);border-radius:9px;padding:10px 12px;font-size:12px">💾 پشتیبان</button>
+        <label style="background:rgba(255,255,255,.1);color:#7dd3fc;border:1px solid rgba(125,211,252,.35);border-radius:9px;padding:10px 12px;font-size:12px;cursor:pointer;display:flex;align-items:center">📂 بارگذاری<input type="file" accept=".json" onchange="importData(event)" style="display:none"></label>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">
+      <div class="card" style="border-top:3px solid #3b82f6;text-align:center;padding:12px"><div style="font-size:24px;font-weight:700;color:#3b82f6" id="stTotal">۱</div><div style="font-size:11px;color:#6b7280;margin-top:2px">تعداد فاکتور</div></div>
+      <div class="card" style="border-top:3px solid #10b981;text-align:center;padding:12px"><div style="font-size:24px;font-weight:700;color:#10b981" id="stCust">۱</div><div style="font-size:11px;color:#6b7280;margin-top:2px">مشتریان</div></div>
+      <div class="card" style="border-top:3px solid var(--g2);text-align:center;padding:12px"><div style="font-size:13px;font-weight:700;color: #000000;" id="stBal">۵۲٬۸۵۰٬۰۰۰</div><div style="font-size:11px;color: #000000;margin-top:2px">مانده کل (ریال)</div></div>
+    </div>
+    <div class="card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 13px;margin-bottom:11px">
+      <div class="vf" style="flex:1;min-width:160px"><input id="flC" oninput="renderList()" placeholder="جستجو نام مشتری..."><button class="mic" onclick="voiceFor('flC',false,renderList)">🎙</button></div>
+      <select id="flM" onchange="renderList()" style="padding:7px 10px;border:1.5px solid #bfcad6;border-radius:7px;background:#fff;font-size:12px">
+        <option value="">همه ماه&zwnj;ها</option>
+        <option value="1">فروردین</option><option value="2">اردیبهشت</option><option value="3">خرداد</option><option value="4">تیر</option><option value="5">مرداد</option><option value="6">شهریور</option><option value="7">مهر</option><option value="8">آبان</option><option value="9">آذر</option><option value="10">دی</option><option value="11">بهمن</option><option value="12">اسفند</option>
+      </select>
+      <button onclick="clrF()" style="padding:7px 11px;border:1.5px solid #fca5a5;border-radius:7px;background:#fef2f2;color:#dc2626;font-size:12px">پاک</button>
+    </div>
+    <div id="listBox"><div style="margin-bottom:18px"><div style="background:linear-gradient(135deg,#09111f,#0f1c35);border-radius:9px 9px 0 0;padding:9px 16px;display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:13px;color:#fff">اسفند 1404</span><span style="font-size:12px;color:var(--g1)">۵۲٬۸۵۰٬۰۰۰ ریال | 1 فاکتور</span></div><div class="icard" style="border-radius:0 0 9px 9px"><div><div style="font-weight:700;font-size:14px">رضا شاه نظری</div><div style="font-size:11px;color:#9ca3af;margin-top:2px">شماره: 28535 | تاریخ: 1404/12/01</div></div><div style="display:flex;align-items:center;gap:10px"><div style="text-align:left"><div style="font-weight:700;color:var(--red);font-size:13px">۵۲٬۸۵۰٬۰۰۰ ریال</div><div style="font-size:10px;color:#9ca3af">مانده</div></div><div style="display:flex;gap:4px"><button class="ib" style="background:#dbeafe;color:#3b82f6" onclick="openPrev(1771939386335)">👁</button><button class="ib" style="background:#fef9c3;color:#b45309" onclick="openEdit(1771939386335)">✏️</button><button class="ib" style="background:#fee2e2;color:#dc2626" onclick="delInv(1771939386335)">🗑</button></div></div></div></div></div>
+  </div>
+</div>
+
+<div id="vExp" style="display: none;">
+  <div style="background:linear-gradient(135deg,#7c3aed,#9333ea);padding:15px 22px;box-shadow:0 5px 24px rgba(0,0,0,.5)">
+    <div style="max-width:1000px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:14px">
+        <canvas id="logo3" class="logo" width="70" height="70"></canvas>
+        <div style="color:#fff">
+          <div style="font-size:18px;font-weight:700">هزینه&zwnj;های روزانه</div>
+          <div style="font-size:11px;color:rgba(255,255,255,.7);margin-top:3px">ثبت سریع خرج روزمره</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:7px">
+        <button onclick="show('list')" style="background:rgba(255,255,255,.2);color:#fff;border:none;border-radius:9px;padding:10px 18px;font-size:13px">بازگشت</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="card" style="background:linear-gradient(135deg,#faf5ff,#fff);border:2px solid #e9d5ff">
+      <div style="font-size:14px;font-weight:700;color:#7c3aed;margin-bottom:10px">➕ افزودن سریع</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end">
+        <div>
+          <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px">نام مشتری</label>
+          <div style="position:relative">
+            <div class="vf"><input id="qCust" oninput="onExpCustInput()" onclick="onExpCustInput()" placeholder="مشتری..." autocomplete="off"><button class="mic" onclick="voiceFor('qCust',false,onExpCustInput)">🎙</button></div>
+            <div id="expCustSug" class="sug" style="display: none;"></div>
+          </div>
+        </div>
+        <div>
+          <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px">عنوان خرج</label>
+          <div style="position:relative">
+            <div class="vf"><input id="qTitle" oninput="onExpInput()" placeholder="مثلاً: قهوه" autocomplete="off"><button class="mic" onclick="voiceForExp()">🎙</button></div>
+            <div id="expSug" class="sug" style="display: none;"></div>
+          </div>
+        </div>
+        <div>
+          <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px">مبلغ (ریال)</label>
+          <div class="vf"><input id="qAmount" type="number" placeholder="0" style="direction:ltr;text-align:left"><button class="mic" onclick="voiceFor('qAmount',true)">🎙</button></div>
+        </div>
+        <button onclick="addQuickExp()" style="background:linear-gradient(135deg,#7c3aed,#9333ea);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-weight:700;font-size:13px">ثبت</button>
+      </div>
+    </div>
+
+    <div class="card" style="padding:10px 13px">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="vf" style="flex:1;min-width:160px"><input id="expFlC" oninput="renderExpenses()" placeholder="فیلتر مشتری..."><button class="mic" onclick="voiceFor('expFlC',false,renderExpenses)">🎙</button></div>
+        <button onclick="document.getElementById('expFlC').value='';renderExpenses()" style="padding:7px 11px;border:1.5px solid #fca5a5;border-radius:7px;background:#fef2f2;color:#dc2626;font-size:12px">پاک فیلتر</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <span style="font-size:15px;font-weight:700;color:#7c3aed">📋 لیست هزینه&zwnj;ها</span>
+        <span style="font-size:13px;color:#6b7280">جمع: <strong id="expTotal" style="color:#7c3aed">۰ ریال</strong></span>
+      </div>
+      <div id="expList" style="max-height:500px;overflow-y:auto"><div style="text-align:center;padding:40px;color:#9ca3af;font-size:14px">هیچ هزینه&zwnj;ای ثبت نشده است</div></div>
+    </div>
+  </div>
+</div>
+
+<div id="vEdit" style="min-height: 100vh; background: var(--bg); padding: 14px; display: none;">
+  <div style="background:linear-gradient(135deg,#09111f,#0f1c35);border-radius:12px;padding:12px 18px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.35)">
+    <div style="display:flex;align-items:center;gap:12px">
+      <canvas id="logo2" class="logo" width="56" height="56"></canvas>
+      <div style="color:#fff"><div style="font-size:15px;font-weight:700" id="edTitle">ویرایش فاکتور</div><div style="font-size:10px;opacity:.5;margin-top:1px">CNC LAND</div></div>
+    </div>
+    <div style="display:flex;gap:7px">
+      <button onclick="saveInv()" style="background:linear-gradient(135deg,#c8a200,#f5c842);color:#09111f;border:none;border-radius:8px;padding:9px 20px;font-weight:700;font-size:13px">💾 ذخیره</button>
+      <button onclick="show('list')" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:8px;padding:9px 14px;font-size:12px">انصراف</button>
+    </div>
+  </div>
+
+  <div class="card" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+    <div>
+      <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px;font-weight:600">نام مشتری</label>
+      <div style="position:relative">
+        <div class="vf"><input id="eCust" oninput="onCI()" placeholder="نام مشتری..." autocomplete="off"><button class="mic" onclick="voiceFor('eCust',false,onCI)">🎙</button></div>
+        <div id="custSug" class="sug" style="display: none;"></div>
+      </div>
+    </div>
+    <div>
+      <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px;font-weight:600">شماره فاکتور</label>
+      <div class="vf"><input id="eNum" placeholder="شماره..."><button class="mic" onclick="voiceFor('eNum',false)">🎙</button></div>
+    </div>
+    <div>
+      <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px;font-weight:600">تاریخ فاکتور</label>
+      <div class="vf"><input id="eDate" placeholder="1404/12/01"><button class="mic" onclick="voiceFor('eDate',false)">🎙</button></div>
+    </div>
+  </div>
+
+  <div class="card" style="overflow-x:auto;padding:12px">
+    <div style="background:linear-gradient(90deg,#1e3050,#2a4070);border-radius:8px;padding:8px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">
+      <span style="color:#f5c842;font-weight:700;font-size:13px">🔧 خدمات برش کاری</span>
+      <button onclick="addSvc()" style="background:rgba(245,200,66,.18);color:#f5c842;border:1px solid rgba(245,200,66,.4);border-radius:7px;padding:5px 11px;font-size:11px">+ ردیف</button>
+    </div>
+    <table><thead><tr>
+      <th class="th" style="width:26px">#</th><th class="th">عنوان خدمت</th><th class="th">واحد</th>
+      <th class="th">نرخ واحد (ریال)</th><th class="th">تعداد</th><th class="th">مبلغ (ریال)</th>
+      <th class="th" style="width:24px"></th>
+    </tr></thead><tbody id="svcTbl"><tr style="background:#f0f7ff"><td class="td" style="color:#aaa;font-size:11px">1</td>
+    <td class="td"><div class="vf"><input value="برش کاری" oninput="svcs[0].title=this.value" style="min-width:100px"><button class="mic" onclick="vmA(svcs,0,'title',false)">🎙</button></div></td>
+    <td class="td"><div class="vf"><input value="متر طول" oninput="svcs[0].unit=this.value" style="min-width:55px"><button class="mic" onclick="vmA(svcs,0,'unit',false)">🎙</button></div></td>
+    <td class="td"><div class="vf"><input type="number" value="150000" oninput="svcs[0].rate=num(this.value);recalc()" style="min-width:85px;direction:ltr;text-align:left"><button class="mic" onclick="vmA(svcs,0,'rate',true,recalc)">🎙</button></div></td>
+    <td class="td"><div class="vf"><input type="number" value="115" oninput="svcs[0].qty=num(this.value);recalc()" style="min-width:60px;direction:ltr;text-align:left"><button class="mic" onclick="vmA(svcs,0,'qty',true,recalc)">🎙</button></div></td>
+    <td class="td" style="font-weight:700;color:#1e40af;min-width:85px">۱۷٬۲۵۰٬۰۰۰ ریال</td>
+    <td class="td"></td>
+    </tr><tr style="background:#fff"><td class="td" style="color:#aaa;font-size:11px">2</td>
+    <td class="td"><div class="vf"><input value="برش کاری ورق MDF 16mm" oninput="svcs[1].title=this.value" style="min-width:100px"><button class="mic" onclick="vmA(svcs,1,'title',false)">🎙</button></div></td>
+    <td class="td"><div class="vf"><input value="تعداد ورق" oninput="svcs[1].unit=this.value" style="min-width:55px"><button class="mic" onclick="vmA(svcs,1,'unit',false)">🎙</button></div></td>
+    <td class="td"><div class="vf"><input type="number" value="9000000" oninput="svcs[1].rate=num(this.value);recalc()" style="min-width:85px;direction:ltr;text-align:left"><button class="mic" onclick="vmA(svcs,1,'rate',true,recalc)">🎙</button></div></td>
+    <td class="td"><div class="vf"><input type="number" value="4" oninput="svcs[1].qty=num(this.value);recalc()" style="min-width:60px;direction:ltr;text-align:left"><button class="mic" onclick="vmA(svcs,1,'qty',true,recalc)">🎙</button></div></td>
+    <td class="td" style="font-weight:700;color:#1e40af;min-width:85px">۳۶٬۰۰۰٬۰۰۰ ریال</td>
+    <td class="td"></td>
+    </tr><tr style="background:#f0f7ff"><td class="td" style="color:#aaa;font-size:11px">3</td>
+    <td class="td"><div class="vf"><input value="برش کاری ورق MDF 8mm" oninput="svcs[2].title=this.value" style="min-width:100px"><button class="mic" onclick="vmA(svcs,2,'title',false)">🎙</button></div></td>
+    <td class="td"><div class="vf"><input value="تعداد ورق" oninput="svcs[2].unit=this.value" style="min-width:55px"><button class="mic" onclick="vmA(svcs,2,'unit',false)">🎙</button></div></td>
+    <td class="td"><div class="vf"><input type="number" value="5500000" oninput="svcs[2].rate=num(this.value);recalc()" style="min-width:85px;direction:ltr;text-align:left"><button class="mic" onclick="vmA(svcs,2,'rate',true,recalc)">🎙</button></div></td>
+    <td class="td"><div class="vf"><input type="number" value="0" oninput="svcs[2].qty=num(this.value);recalc()" style="min-width:60px;direction:ltr;text-align:left"><button class="mic" onclick="vmA(svcs,2,'qty',true,recalc)">🎙</button></div></td>
+    <td class="td" style="font-weight:700;color:#1e40af;min-width:85px">—</td>
+    <td class="td"></td>
+    </tr></tbody></table>
+    <div style="display:flex;justify-content:space-between;margin-top:7px;padding:6px 10px;background:#dbeafe;border-radius:7px">
+      <span style="font-size:12px;color:#1e40af;font-weight:600">جمع خدمات برش:</span>
+      <span style="font-size:13px;font-weight:700;color:#1e40af" id="svcSum">۵۳٬۲۵۰٬۰۰۰ ریال</span>
+    </div>
+  </div>
+
+  <div class="card" style="overflow-x:auto;padding:12px">
+    <div style="background:linear-gradient(90deg,#064e3b,#065f46);border-radius:8px;padding:8px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+      <span style="color:#6ee7b7;font-weight:700;font-size:13px">🪵 متریال / ورق MDF — محاسبه خودکار</span>
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button onclick="addMat('sheet')" style="background:rgba(110,231,183,.18);color:#6ee7b7;border:1px solid rgba(110,231,183,.4);border-radius:7px;padding:5px 9px;font-size:11px">+ ورق MDF</button>
+        <button onclick="addMat('sqm')" style="background:rgba(110,231,183,.18);color:#6ee7b7;border:1px solid rgba(110,231,183,.4);border-radius:7px;padding:5px 9px;font-size:11px">+ متر مربع</button>
+        <button onclick="addMat('meter')" style="background:rgba(110,231,183,.18);color:#6ee7b7;border:1px solid rgba(110,231,183,.4);border-radius:7px;padding:5px 9px;font-size:11px">+ متر طول</button>
+      </div>
+    </div>
+    <table><thead><tr>
+      <th class="th" style="width:26px">#</th><th class="th">نوع متریال</th><th class="th">واحد</th>
+      <th class="th">مقدار / تعداد</th><th class="th">نرخ واحد (ریال)</th><th class="th">مبلغ (ریال)</th>
+      <th class="th" style="width:24px"></th>
+    </tr></thead><tbody id="matTbl"></tbody></table>
+    <div style="display:flex;justify-content:space-between;margin-top:7px;padding:6px 10px;background:#d1fae5;border-radius:7px">
+      <span style="font-size:12px;color:#065f46;font-weight:600">جمع متریال:</span>
+      <span style="font-size:13px;font-weight:700;color:#065f46" id="matSum">۰ ریال</span>
+    </div>
+  </div>
+
+  <div class="card" style="padding:12px">
+    <div style="background:linear-gradient(90deg,#451a03,#78350f);border-radius:8px;padding:8px 14px;margin-bottom:10px">
+      <span style="color:#fcd34d;font-weight:700;font-size:13px">📌 بدهی قبلی — از دوره پیش</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center">
+      <div>
+        <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px">مانده بدهی دوره قبل (ریال)</label>
+        <div class="vf"><input id="ePrev" type="number" value="0" oninput="recalc()" placeholder="0" style="direction:ltr;text-align:left"><button class="mic" onclick="voiceFor('ePrev',true,recalc)">🎙</button></div>
+      </div>
+      <div style="background:#fffbeb;border-radius:8px;padding:10px 16px;white-space:nowrap;min-width:160px">
+        <div style="font-size:11px;color:#92400e">بدهی قبلی:</div>
+        <div style="font-size:14px;font-weight:700;color:#92400e" id="prevSum">۰ ریال</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="overflow-x:auto;padding:12px">
+    <div style="background:linear-gradient(90deg,#1e1b4b,#312e81);border-radius:8px;padding:8px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">
+      <span style="color:#a5b4fc;font-weight:700;font-size:13px">💳 پرداختی&zwnj;های روزانه / لحظه&zwnj;ای — محاسبه خودکار</span>
+      <button onclick="addPay()" style="background:rgba(165,180,252,.18);color:#a5b4fc;border:1px solid rgba(165,180,252,.4);border-radius:7px;padding:5px 11px;font-size:11px">+ پرداخت</button>
+    </div>
+    <div id="expWarn" style="display:none;background:#fef3c7;border:1px solid #fcd34d;border-radius:7px;padding:8px 12px;margin-bottom:8px;font-size:12px;color:#92400e">
+      ⚠️ <strong id="expCount">0</strong> هزینه روزانه برای این مشتری موجود است. 
+      <button onclick="loadDailyExpenses()" style="background:#f59e0b;color:#fff;border:none;border-radius:5px;padding:4px 10px;font-size:11px;margin-right:8px;cursor:pointer">بارگذاری خودکار</button>
+    </div>
+    <table><thead><tr>
+      <th class="th" style="width:26px">#</th><th class="th">تاریخ پرداخت</th><th class="th">نوع پرداخت</th>
+      <th class="th">شرح</th><th class="th">مبلغ (ریال)</th>
+      <th class="th" style="width:24px"></th>
+    </tr></thead><tbody id="payTbl"><tr style="background:#eef2ff"><td class="td" style="color:#aaa;font-size:11px">1</td>
+    <td class="td"><div class="vf" style="justify-content:center"><input value="1404/12/01" oninput="pays[0].date=this.value" style="min-width:90px;text-align:center"><button class="mic" onclick="vmA(pays,0,'date',false)">🎙</button></div></td>
+    <td class="td"><select style="padding:4px 6px;border:1.5px solid #bfcad6;border-radius:6px;font-size:11px;background:#fff;min-width:115px" onchange="pays[0].type=this.value">
+      <option>نقدی</option><option>کارت به کارت</option><option>چک</option><option>واریز آنلاین</option><option>کسر از حساب</option>
+      <option selected="">خرج روزانه</option>
+    </select></td>
+    <td class="td"><div class="vf" style="justify-content:center"><input value="قهوه" oninput="pays[0].desc=this.value" placeholder="شرح..." style="min-width:100px"><button class="mic" onclick="vmA(pays,0,'desc',false)">🎙</button></div></td>
+    <td class="td"><div class="vf" style="justify-content:center"><input type="number" value="400000" oninput="pays[0].amount=num(this.value);recalc()" style="min-width:90px;direction:ltr;text-align:left"><button class="mic" onclick="vmA(pays,0,'amount',true,recalc)">🎙</button></div></td>
+    <td class="td"><button onclick="pays.splice(0,1);recalc()" style="background:none;border:none;color:#ef4444;font-size:18px;cursor:pointer;padding:0">×</button></td>
+    </tr></tbody></table>
+    <div style="display:flex;justify-content:space-between;margin-top:7px;padding:6px 10px;background:#e0e7ff;border-radius:7px">
+      <span style="font-size:12px;color:#3730a3;font-weight:600">جمع پرداختی&zwnj;ها:</span>
+      <span style="font-size:13px;font-weight:700;color:#3730a3" id="paySum">۴۰۰٬۰۰۰ ریال</span>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div class="card">
+      <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:7px;font-weight:600">توضیحات</label>
+      <div class="vf"><textarea id="eNotes" rows="6" placeholder="توضیحات فاکتور..." style="resize:vertical"></textarea><button class="mic" onclick="voiceFor('eNotes',false)">🎙</button></div>
+    </div>
+    <div class="card">
+      <div style="margin-bottom:6px;padding:6px 10px;background:#dbeafe;border-radius:7px;display:flex;justify-content:space-between;font-size:12px"><span style="color:#1e40af">خدمات برش:</span><span id="s_svc" style="font-weight:700;color:#1e40af">۵۳٬۲۵۰٬۰۰۰ ریال</span></div>
+      <div style="margin-bottom:6px;padding:6px 10px;background:#d1fae5;border-radius:7px;display:flex;justify-content:space-between;font-size:12px"><span style="color:#065f46">متریال:</span><span id="s_mat" style="font-weight:700;color:#065f46">۰ ریال</span></div>
+      <div style="margin-bottom:6px;padding:6px 10px;background:#fef3c7;border-radius:7px;display:flex;justify-content:space-between;font-size:12px"><span style="color:#92400e">بدهی قبلی:</span><span id="s_prev" style="font-weight:700;color:#92400e">۰ ریال</span></div>
+      <div style="margin-bottom:9px;padding:6px 10px;background:#fef2f2;border-radius:7px;display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--red);font-weight:700">جمع بدهکاری:</span><span id="s_debt" style="font-weight:700;color:var(--red)">۵۳٬۲۵۰٬۰۰۰ ریال</span></div>
+      <div style="margin-bottom:6px;padding:6px 10px;background:#e0e7ff;border-radius:7px;display:flex;justify-content:space-between;font-size:12px"><span style="color:#3730a3">جمع پرداختی:</span><span id="s_pay" style="font-weight:700;color:#3730a3">۴۰۰٬۰۰۰ ریال</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;padding:0 4px">
+        <span style="font-size:12px;color:#6b7280">تخفیف:</span>
+        <div style="display:flex;align-items:center;gap:5px">
+          <input id="eDisc" type="number" value="0" min="0" max="100" oninput="recalc()" style="width:55px;padding:5px;border:1.5px solid #bfcad6;border-radius:6px;font-size:12px;text-align:center;direction:ltr;flex:none">
+          <span style="font-size:12px">%</span>
+          <button class="mic" onclick="voiceFor('eDisc',true,recalc)">🎙</button>
+        </div>
+      </div>
+      <div style="background:linear-gradient(135deg,#09111f,#0f1c35);border-radius:10px;padding:13px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;color:#fff;font-size:13px"><span style="opacity:.7">مانده بعد پرداخت:</span><span id="tBal" style="font-weight:700">۵۳٬۲۵۰٬۰۰۰ ریال</span></div>
+        <div style="display:flex;justify-content:space-between;color:var(--g1)"><span style="font-weight:700">مانده نهایی:</span><span id="tFin" style="font-weight:900;font-size:16px">۵۲٬۸۵۰٬۰۰۰ ریال</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="vPrev" style="min-height: 100vh; background: var(--bg); padding: 14px; display: none;">
+  <div class="nopr" style="max-width:920px;margin:0 auto 12px;display:flex;gap:7px;flex-wrap:wrap">
+    <button onclick="show('list')" style="background:#5b6980;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px">بازگشت</button>
+    <button onclick="openEdit(activeId)" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px">ویرایش</button>
+    <button onclick="doImg()" style="background:linear-gradient(135deg,#c8a200,#f5c842);color:#09111f;border:none;border-radius:8px;padding:8px 20px;font-weight:700;font-size:13px">📷 دانلود تصویر</button>
+    <button onclick="window.print()" style="background:#09111f;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px">🖨️ چاپ</button>
+  </div>
+  <div id="pa" style="max-width:920px;margin:0 auto;background:#d5e5f5;border-radius:16px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.22);font-family:Tahoma,Arial,sans-serif">
+    <div style="background: linear-gradient(135deg, #262f37, #5aa0d0);padding:18px 24px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div>
+        <div style="font-size:18px;font-weight:700;color: #f5c842;margin-bottom:5px">فاکتور خدمات سی ان سی</div>
+        <div style="font-size:13px;font-weight:700;color: #f5c842;margin-bottom:3px">نام مشتری : <span id="pvN">رضا شاه نظری</span></div>
+        <div style="font-size:12px;color: #f5c842;">فاکتور سال <span id="pvY">1404</span></div>
+      </div>
+      <canvas id="logoPv" width="110" height="110" style="border-radius:10px"></canvas>
+      <div style="color: #d5b81e;font-size: 18px;">
+        <div style="margin-bottom:4px">شماره فاکتور : <strong id="pvNum">28535</strong></div>
+        <div>تاریخ فاکتور : <strong id="pvDate">1404/12/01</strong></div>
+      </div>
+    </div>
+    <div style="background: #596a75;text-align:center;padding: 13px;">
+      <svg width="340" height="32" viewBox="0 0 340 32"><text x="170" y="23" text-anchor="middle" font-family="Tahoma,Arial,sans-serif" font-size="30" font-weight="900" fill="#09111f" letter-spacing="5">به نام ایزد</text></svg>
+    </div>
+    <div style="padding:14px 18px" id="pvBody"><div style="margin-bottom:11px"><div style="background:#1e3050;color:#f5c842;padding:7px 12px;font-size:12px;font-weight:700;border-radius:6px 6px 0 0">خدمات برش کاری</div>
+      <table style="box-shadow:0 2px 8px rgba(0,0,0,.08)"><thead><tr><th class="th">#</th><th class="th" style="text-align:right;padding-right:10px">عنوان</th><th class="th">واحد</th><th class="th">نرخ</th><th class="th">تعداد</th><th class="th">مبلغ</th></tr></thead><tbody><tr style="background:#fff"><td class="td" style="color:#999;font-size:11px">1</td><td class="tdr">برش کاری</td><td class="td">متر طول</td><td class="td">۱۵۰٬۰۰۰ ریال</td><td class="td">115</td><td class="td" style="font-weight:700">۱۷٬۲۵۰٬۰۰۰ ریال</td></tr><tr style="background:#f0f7ff"><td class="td" style="color:#999;font-size:11px">2</td><td class="tdr">برش کاری ورق MDF 16mm</td><td class="td">تعداد ورق</td><td class="td">۹٬۰۰۰٬۰۰۰ ریال</td><td class="td">4</td><td class="td" style="font-weight:700">۳۶٬۰۰۰٬۰۰۰ ریال</td></tr></tbody></table><div style="padding:5px 10px;background:#dbeafe;font-size:12px;font-weight:700;color:#1e40af;text-align:left;border-radius:0 0 6px 6px">جمع: ۵۳٬۲۵۰٬۰۰۰ ریال</div></div><div style="margin-bottom:11px"><div style="background:#1e1b4b;color:#a5b4fc;padding:7px 12px;font-size:12px;font-weight:700;border-radius:6px 6px 0 0">پرداختی&zwnj;های روزانه / لحظه&zwnj;ای</div>
+      <table style="box-shadow:0 2px 8px rgba(0,0,0,.08)"><thead><tr><th class="th">#</th><th class="th">تاریخ</th><th class="th">نوع</th><th class="th">شرح</th><th class="th">مبلغ</th></tr></thead><tbody><tr style="background:#fff"><td class="td" style="color:#999;font-size:11px">1</td><td class="td">1404/12/01</td><td class="td">خرج روزانه</td><td class="td">قهوه</td><td class="td" style="font-weight:700;color:#3730a3">۴۰۰٬۰۰۰ ریال</td></tr></tbody></table><div style="padding:5px 10px;background:#c7d2fe;font-size:12px;font-weight:700;color:#3730a3;text-align:left;border-radius:0 0 6px 6px">جمع پرداختی: ۴۰۰٬۰۰۰ ریال</div></div><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-top:4px">
+    <div style="flex:1;min-width:150px;background:rgba(255,255,255,.65);border-radius:10px;padding:11px;min-height:60px">
+      <div style="font-weight:700;color:#09111f;margin-bottom:6px;border-bottom:1px solid #9ab8d0;padding-bottom:5px;font-size:12px">توضیحات</div>
+      <div style="font-size:12px;color:#374151;line-height:1.8">—</div>
+    </div>
+    <div style="min-width:255px"><div style="display:flex;justify-content:space-between;background:#dbeafe;padding:6px 11px;border-radius:6px;margin-bottom:4px;font-size:12px"><span style="color:#1e40af">خدمات برش</span><span style="font-weight:700;color:#1e40af">۵۳٬۲۵۰٬۰۰۰ ریال</span></div><div style="display:flex;justify-content:space-between;background:#fef2f2;padding:6px 11px;border-radius:6px;margin-bottom:4px;font-size:12px"><span style="color:var(--red);font-weight:700">جمع بدهکاری</span><span style="font-weight:700;color:var(--red)">۵۳٬۲۵۰٬۰۰۰ ریال</span></div><div style="display:flex;justify-content:space-between;background:#e0e7ff;padding:6px 11px;border-radius:6px;margin-bottom:4px;font-size:12px"><span style="color:#3730a3">جمع پرداختی</span><span style="font-weight:700;color:#3730a3">۴۰۰٬۰۰۰ ریال</span></div><div style="display:flex;justify-content:space-between;background:#09111f;padding:11px 14px;border-radius:8px;color:#fff"><span style="font-weight:700;font-size:14px">مانده نهایی</span><span style="font-weight:900;font-size:16px;color:var(--g1)">۵۲٬۸۵۰٬۰۰۰ ریال</span></div>
+    </div>
+  </div></div>
+    <div style="background:linear-gradient(135deg,#09111f,#0f1c35);padding:14px;text-align:center">
+      <svg width="460" height="36" viewBox="0 0 460 36"><text x="230" y="26" text-anchor="middle" font-family="Tahoma,Arial,sans-serif" font-size="30" font-weight="900" fill="#ffffff" letter-spacing="3">روزیتان پربار باشد</text></svg>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js">
+/* ══ PWA SERVICE WORKER REGISTRATION ════════════════════════════ */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(registration => {
+        console.log('موتور Service Worker با موفقیت روشن شد! Scope:', registration.scope);
+      })
+      .catch(error => {
+        console.error('خطا در راه‌اندازی Service Worker:', error);
+      });
+  });
+}
+</script>
+<script>
+/* ══ LOGO CANVAS DRAW ══════════════════════════════════════ */
+function drawLogo(canvas){
+  if(!canvas)return;
+  const W=canvas.width,H=canvas.height;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+
+  const cx=W/2,cy=H/2,r=W/2-2;
+
+  const bgGrd=ctx.createRadialGradient(cx,cy*.7,0,cx,cy,r);
+  bgGrd.addColorStop(0,'#1a2f50');
+  bgGrd.addColorStop(1,'#07101e');
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=bgGrd;ctx.fill();
+
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+  const ringGrd=ctx.createLinearGradient(0,0,W,H);
+  ringGrd.addColorStop(0,'#f5c842');ringGrd.addColorStop(.5,'#c8a200');ringGrd.addColorStop(1,'#f5c842');
+  ctx.strokeStyle=ringGrd;ctx.lineWidth=W*.04;ctx.stroke();
+
+  for(let i=0;i<8;i++){
+    const ang=i*Math.PI/4;
+    const x1=cx+Math.cos(ang)*(r+1);const y1=cy+Math.sin(ang)*(r+1);
+    const x2=cx+Math.cos(ang)*(r-W*.12);const y2=cy+Math.sin(ang)*(r-W*.12);
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=ringGrd;ctx.lineWidth=W*.055;ctx.stroke();
+  }
+
+  ctx.beginPath();ctx.arc(cx,cy,r*.72,0,Math.PI*2);ctx.strokeStyle=ringGrd;ctx.lineWidth=W*.022;ctx.stroke();
+
+  const cncSize=Math.round(W*.28);
+  ctx.font=`900 ${cncSize}px "Arial Black",Arial,sans-serif`;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const gld=ctx.createLinearGradient(cx-W*.3,cy-H*.25,cx+W*.3,cy);
+  gld.addColorStop(0,'#ffe066');gld.addColorStop(.4,'#f5c842');gld.addColorStop(.7,'#c8a200');gld.addColorStop(1,'#f5c842');
+  ctx.fillStyle=gld;
+  ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=W*.04;ctx.shadowOffsetX=W*.01;ctx.shadowOffsetY=W*.01;
+  ctx.fillText('CNC',cx,cy-H*.16);
+
+  ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;
+  ctx.beginPath();ctx.moveTo(cx-W*.3,cy);ctx.lineTo(cx+W*.3,cy);ctx.strokeStyle='rgba(200,162,0,.5)';ctx.lineWidth=W*.013;ctx.stroke();
+
+  const landSize=Math.round(W*.22);
+  ctx.font=`900 ${landSize}px "Arial Black",Arial,sans-serif`;
+  ctx.fillStyle='#ffffff';
+  ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=W*.03;ctx.shadowOffsetX=W*.008;ctx.shadowOffsetY=W*.008;
+  ctx.letterSpacing='4px';
+  ctx.fillText('LAND',cx,cy+H*.16);
+
+  ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;
+  const subSize=Math.round(W*.065);
+  ctx.font=`${subSize}px Arial,sans-serif`;
+  ctx.fillStyle='rgba(200,162,0,.65)';
+  ctx.fillText('MACHINING & DESIGN',cx,cy+H*.32);
+}
+
+function initLogos(){
+  ['logo1','logo2','logo3','logoPv'].forEach(id=>drawLogo(document.getElementById(id)));
+}
+window.addEventListener('load',initLogos);
+
+/* ══ DATA ══════════════════════════════════════════════ */
+const MN=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const PAY_TYPES=['نقدی','کارت به کارت','چک','واریز آنلاین','کسر از حساب'];
+const MAT_LIST={
+  'MDF 16mm':9000000,'MDF 8mm':5500000,'MDF 4mm':3500000,
+  'تخته سه&zwnj;لا 18mm':7500000,'تخته سه&zwnj;لا 12mm':5000000,'سایر (دستی)':0
+};
+
+// لیست محصولات پیش&zwnj;فرض برای هزینه&zwnj;های روزانه
+const EXPENSE_PRESETS={
+  'قهوه':400000,
+  'چای':30000,
+  'نان':20000,
+  'نوشابه':40000,
+  'آب':15000,
+  'ناهار':200000,
+  'صبحانه':150000,
+  'شام':180000,
+  'تاکسی':100000,
+  'بنزین':500000,
+  'سیگار':450000,
+  'اینترنت':300000,
+  'سایر':0
+};
+
+let DB=[],CTR=28535,activeId=null;
+let svcs=[],mats=[],pays=[];
+let EXPENSES=[];
+
+const lsG=k=>{try{return JSON.parse(localStorage.getItem(k));}catch{return null;}};
+const lsS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
+const load=()=>{
+  DB=lsG('cncInv9')||[];
+  CTR=lsG('cncCtr9')||28535;
+  EXPENSES=lsG('cncExp9')||[];
+};
+const save=()=>{
+  lsS('cncInv9',DB);
+  lsS('cncCtr9',CTR);
+  lsS('cncExp9',EXPENSES);
+};
+const fc=n=>Number(n||0).toLocaleString('fa-IR');
+const fr=n=>fc(n)+' ریال';
+const pfa=s=>String(s||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[^\d.]/g,'');
+const num=v=>parseFloat(pfa(String(v||0)))||0;
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const escJ=s=>String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.opacity='1';clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity='0',2700);}
+
+function exportData(){
+  const data={DB,CTR,EXPENSES};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download='cnc_backup.json';
+  a.click();
+  toast('پشتیبان ذخیره شد ✓');
+}
+
+function importData(e){
+  const f=e.target.files[0];
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const d=JSON.parse(ev.target.result);
+      if(Array.isArray(d.DB)){
+        DB=d.DB;
+        CTR=d.CTR||CTR;
+        EXPENSES=d.EXPENSES||[];
+        save();
+        renderList();
+        toast('داده&zwnj;ها بارگذاری شد ✓');
+      }
+    }catch{toast('خطا در فایل');}
+  };
+  r.readAsText(f);
+  e.target.value='';
+}
+
+/* ══ VIEWS ══════════════════════════════════════════════ */
+function show(v){
+  ['vList','vEdit','vPrev','vExp'].forEach(x=>document.getElementById(x).style.display='none');
+  const views={list:'vList',edit:'vEdit',prev:'vPrev',exp:'vExp'};
+  document.getElementById(views[v]).style.display='';
+  if(v==='list')renderList();
+  if(v==='prev')drawLogo(document.getElementById('logoPv'));
+  if(v==='edit'){drawLogo(document.getElementById('logo2'));checkDailyExpenses();}
+  if(v==='exp'){drawLogo(document.getElementById('logo3'));renderExpenses();}
+}
+function clrF(){document.getElementById('flC').value='';document.getElementById('flM').value='';renderList();}
+
+/* ══ EXPENSES ════════════════════════════════════════════ */
+function openExpenses(){show('exp');}
+
+function onExpCustInput(){
+  const val = document.getElementById('qCust').value.trim();
+  const customers = [...new Set(DB.map(i=>i.customerName))].filter(c=>c);
+  const filtered = val ? customers.filter(c=>c.includes(val) && c!==val) : customers;
+  const box = document.getElementById('expCustSug');
+  
+  if(filtered.length){
+    box.innerHTML = filtered.map(c=>`<div class="si" onclick="selExpCust('${escJ(c)}')">${esc(c)}</div>`).join('');
+    box.style.display = 'block';
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+function selExpCust(name){
+  document.getElementById('qCust').value=name;
+  document.getElementById('expCustSug').style.display='none';
+}
+
+function onExpInput(){
+  const val=document.getElementById('qTitle').value.trim();
+  const matches=Object.keys(EXPENSE_PRESETS).filter(k=>k.includes(val)&&k!==val);
+  const box=document.getElementById('expSug');
+  if(matches.length&&val){
+    box.innerHTML=matches.map(k=>`<div class="si" onclick="selExp('${escJ(k)}',${EXPENSE_PRESETS[k]})">${esc(k)} — ${fc(EXPENSE_PRESETS[k])} ریال</div>`).join('');
+    box.style.display='block';
+  }else{
+    box.style.display='none';
+  }
+}
+
+function selExp(title,amount){
+  document.getElementById('qTitle').value=title;
+  document.getElementById('qAmount').value=amount;
+  document.getElementById('expSug').style.display='none';
+}
+
+function voiceForExp(){
+  _vs(event.currentTarget,false,t=>{
+    const tl=t.trim();
+    document.getElementById('qTitle').value=tl;
+    const match=Object.keys(EXPENSE_PRESETS).find(k=>k===tl||k.includes(tl));
+    if(match){
+      document.getElementById('qAmount').value=EXPENSE_PRESETS[match];
+      toast(`${match} — ${fc(EXPENSE_PRESETS[match])} ریال`);
+    }
+    onExpInput();
+  });
+}
+
+function addQuickExp(){
+  const customer=document.getElementById('qCust').value.trim();
+  const title=document.getElementById('qTitle').value.trim();
+  const amount=num(document.getElementById('qAmount').value);
+  
+  if(!customer){toast('نام مشتری خالی است');return;}
+  if(!title){toast('عنوان خالی است');return;}
+  if(amount<=0){toast('مبلغ باید بیشتر از صفر باشد');return;}
+  
+  const exp={
+    id:Date.now(),
+    date:getCurrentDate(),
+    customer,
+    title,
+    amount
+  };
+  EXPENSES.unshift(exp);
+  save();
+  
+  // حفظ نام مشتری برای ثبت هزینه&zwnj;های بعدی
+  document.getElementById('qTitle').value='';
+  document.getElementById('qAmount').value='';
+  renderExpenses();
+  toast(`${title} برای ${customer} ثبت شد ✓`);
+}
+
+function delExp(id){
+  if(!confirm('حذف این هزینه؟'))return;
+  EXPENSES=EXPENSES.filter(e=>e.id!==id);
+  save();
+  renderExpenses();
+  toast('حذف شد');
+}
+
+function renderExpenses(){
+  const filterCust=(document.getElementById('expFlC')?.value||'').trim();
+  const filtered=EXPENSES.filter(e=>!filterCust||e.customer.includes(filterCust));
+  const total=filtered.reduce((s,e)=>s+num(e.amount),0);
+  document.getElementById('expTotal').textContent=fr(total);
+  
+  const box=document.getElementById('expList');
+  if(!filtered.length){
+    box.innerHTML=`<div style="text-align:center;padding:40px;color:#9ca3af;font-size:14px">هیچ هزینه&zwnj;ای${filterCust?' برای این مشتری':''} ثبت نشده است</div>`;
+    return;
+  }
+  
+  let h='';
+  filtered.forEach((exp,i)=>{
+    h+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #f0f0f0;background:${i%2===0?'#fff':'#fafafa'}">
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
+          <div style="background:#7c3aed;color:#fff;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700">${esc(exp.customer)}</div>
+          <div style="font-weight:700;font-size:13px;color:#374151">${esc(exp.title)}</div>
+        </div>
+        <div style="font-size:11px;color:#9ca3af">${esc(exp.date)}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="font-weight:700;color:#7c3aed;font-size:14px;min-width:100px;text-align:left">${fr(exp.amount)}</div>
+        <button onclick="delExp(${exp.id})" style="background:#fee2e2;color:#dc2626;border:none;border-radius:6px;width:30px;height:30px;font-size:16px;cursor:pointer">×</button>
+      </div>
+    </div>`;
+  });
+  box.innerHTML=h;
+}
+
+/* ══ CHECK DAILY EXPENSES ════════════════════════════════ */
+function checkDailyExpenses(){
+  const custName=document.getElementById('eCust').value.trim();
+  if(!custName){
+    document.getElementById('expWarn').style.display='none';
+    return;
+  }
+  
+  const custExpenses=EXPENSES.filter(e=>e.customer===custName);
+  if(custExpenses.length>0){
+    document.getElementById('expCount').textContent=custExpenses.length;
+    document.getElementById('expWarn').style.display='block';
+  }else{
+    document.getElementById('expWarn').style.display='none';
+  }
+}
+
+function loadDailyExpenses(){
+  const custName=document.getElementById('eCust').value.trim();
+  if(!custName)return;
+  
+  const custExpenses=EXPENSES.filter(e=>e.customer===custName);
+  if(!custExpenses.length){
+    toast('هیچ هزینه&zwnj;ای برای این مشتری موجود نیست');
+    return;
+  }
+  
+  // افزودن به پرداخت&zwnj;ها
+  custExpenses.forEach(exp=>{
+    pays.push({
+      id:Date.now()+Math.random(),
+      date:exp.date,
+      type:'خرج روزانه',
+      desc:exp.title,
+      amount:exp.amount
+    });
+  });
+  
+  // حذف از لیست هزینه&zwnj;های روزانه
+  EXPENSES=EXPENSES.filter(e=>e.customer!==custName);
+  save();
+  
+  recalc();
+  document.getElementById('expWarn').style.display='none';
+  toast(`${custExpenses.length} هزینه روزانه به پرداخت&zwnj;ها اضافه شد ✓`);
+}
+
+/* ══ LIST ════════════════════════════════════════════════ */
+function renderList(){
+  const fc2=(document.getElementById('flC')?.value||'').trim();
+  const fm=document.getElementById('flM')?.value||'';
+  const flt=DB.filter(i=>(!fc2||(i.customerName||'').includes(fc2))&&(!fm||String(i.month)===fm)).sort((a,b)=>b.id-a.id);
+  document.getElementById('stTotal').textContent=fc(DB.length);
+  document.getElementById('stCust').textContent=fc([...new Set(DB.map(i=>i.customerName))].filter(Boolean).length);
+  document.getElementById('stBal').textContent=fc(DB.reduce((s,i)=>s+(Number(i.finalAmount)||0),0));
+  const grp={};flt.forEach(inv=>{const k=`${inv.year||1404}-${String(inv.month||12).padStart(2,'0')}`;if(!grp[k])grp[k]=[];grp[k].push(inv);});
+  const keys=Object.keys(grp).sort().reverse();
+  if(!keys.length){document.getElementById('listBox').innerHTML=`<div style="text-align:center;padding:56px 28px;background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.07)"><div style="font-size:50px;margin-bottom:12px">📋</div><div style="font-size:16px;color:#374151;font-weight:700">هیچ فاکتوری ثبت نشده</div><div style="margin-top:10px"><button onclick="openNew()" style="background:linear-gradient(135deg,#c8a200,#f5c842);color:#09111f;border:none;border-radius:9px;padding:10px 22px;font-weight:700;font-size:13px;cursor:pointer">+ فاکتور جدید</button></div></div>`;return;}
+  let h='';
+  keys.forEach(k=>{
+    const[yr,mo]=k.split('-');const g=grp[k];const mTot=g.reduce((s,i)=>s+(Number(i.finalAmount)||0),0);
+    h+=`<div style="margin-bottom:18px"><div style="background:linear-gradient(135deg,#09111f,#0f1c35);border-radius:9px 9px 0 0;padding:9px 16px;display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:13px;color:#fff">${MN[parseInt(mo)-1]||''} ${yr}</span><span style="font-size:12px;color:var(--g1)">${fc(mTot)} ریال | ${g.length} فاکتور</span></div>`;
+    g.forEach((inv,i)=>{h+=`<div class="icard" style="border-radius:${i===g.length-1?'0 0 9px 9px':'0'}"><div><div style="font-weight:700;font-size:14px">${esc(inv.customerName||'بدون نام')}</div><div style="font-size:11px;color:#9ca3af;margin-top:2px">شماره: ${esc(inv.number||'—')} | تاریخ: ${esc(inv.date||'—')}</div></div><div style="display:flex;align-items:center;gap:10px"><div style="text-align:left"><div style="font-weight:700;color:var(--red);font-size:13px">${fc(inv.finalAmount||0)} ریال</div><div style="font-size:10px;color:#9ca3af">مانده</div></div><div style="display:flex;gap:4px"><button class="ib" style="background:#dbeafe;color:#3b82f6" onclick="openPrev(${inv.id})">👁</button><button class="ib" style="background:#fef9c3;color:#b45309" onclick="openEdit(${inv.id})">✏️</button><button class="ib" style="background:#fee2e2;color:#dc2626" onclick="delInv(${inv.id})">🗑</button></div></div></div>`;});
+    h+='</div>';
+  });
+  document.getElementById('listBox').innerHTML=h;
+}
+
+/* ══ EDIT ════════════════════════════════════════════════ */
+function defSvcs(){return[{id:1,title:'برش کاری',unit:'متر طول',rate:150000,qty:0},{id:2,title:'برش کاری ورق MDF 16mm',unit:'متر ورق',rate:9000000,qty:0},{id:3,title:'برش کاری ورق MDF 8mm',unit:'متر ورق',rate:5500000,qty:0}];}
+
+function getCurrentDate(){
+  // دریافت خودکار تاریخ شمسی سیستم با اعداد انگلیسی برای یکپارچگی دیتابیس
+  const parts = new Date().toLocaleDateString('fa-IR-u-nu-latn').split('/');
+  if(parts.length === 3) {
+    return `${parts[0]}/${parts[1].padStart(2,'0')}/${parts[2].padStart(2,'0')}`;
+  }
+  return ''; 
+}
+
+function openNew(){
+  activeId=Date.now();
+  svcs=defSvcs();
+  mats=[];
+  pays=[];
+  loadForm({
+    id:activeId,
+    number:CTR,
+    date:getCurrentDate(),
+    month:parseInt(getCurrentDate().split('/')[1])||12,
+    year:parseInt(getCurrentDate().split('/')[0])||1404,
+    customerName:'',
+    discountPercent:0,
+    prevDebt:0,
+    notes:'',
+    finalAmount:0
+  },true);
+  show('edit');
+}
+
+function openEdit(id){activeId=id;const inv=DB.find(i=>i.id===id);svcs=JSON.parse(JSON.stringify(inv.svcs||defSvcs()));mats=JSON.parse(JSON.stringify(inv.mats||[]));pays=JSON.parse(JSON.stringify(inv.pays||[]));loadForm(inv,false);show('edit');}
+function loadForm(inv,isNew){
+  document.getElementById('edTitle').textContent=isNew?'فاکتور جدید':'ویرایش فاکتور';
+  document.getElementById('eCust').value=inv.customerName||'';document.getElementById('eNum').value=inv.number||'';
+  document.getElementById('eDate').value=inv.date||'';document.getElementById('eDisc').value=inv.discountPercent||0;
+  document.getElementById('eNotes').value=inv.notes||'';document.getElementById('ePrev').value=inv.prevDebt||0;
+  recalc();
+}
+
+/* ══ SERVICE TABLE ══════════════════════════════════════ */
+function addSvc(){svcs.push({id:Date.now(),title:'',unit:'متر',rate:0,qty:0});recalc();}
+function renderSvc(){
+  const tb=document.getElementById('svcTbl');if(!tb)return 0;
+  let h='',tot=0;
+  svcs.forEach((r,i)=>{const a=num(r.rate)*num(r.qty);tot+=a;
+    h+=`<tr style="background:${i%2===0?'#f0f7ff':'#fff'}"><td class="td" style="color:#aaa;font-size:11px">${i+1}</td>
+    <td class="td"><div class="vf"><input value="${esc(r.title)}" oninput="svcs[${i}].title=this.value" style="min-width:100px"><button class="mic" onclick="vmA(svcs,${i},'title',false)">🎙</button></div></td>
+    <td class="td"><div class="vf"><input value="${esc(r.unit||'')}" oninput="svcs[${i}].unit=this.value" style="min-width:55px"><button class="mic" onclick="vmA(svcs,${i},'unit',false)">🎙</button></div></td>
+    <td class="td"><div class="vf"><input type="number" value="${r.rate||0}" oninput="svcs[${i}].rate=num(this.value);recalc()" style="min-width:85px;direction:ltr;text-align:left"><button class="mic" onclick="vmA(svcs,${i},'rate',true,recalc)">🎙</button></div></td>
+    <td class="td"><div class="vf"><input type="number" value="${r.qty||0}" oninput="svcs[${i}].qty=num(this.value);recalc()" style="min-width:60px;direction:ltr;text-align:left"><button class="mic" onclick="vmA(svcs,${i},'qty',true,recalc)">🎙</button></div></td>
+    <td class="td" style="font-weight:700;color:#1e40af;min-width:85px">${a?fr(a):'—'}</td>
+    <td class="td">${i>=3?`<button onclick="svcs.splice(${i},1);recalc()" style="background:none;border:none;color:#ef4444;font-size:18px;cursor:pointer;padding:0">×</button>`:''}</td>
+    </tr>`;
+  });
+  tb.innerHTML=h;document.getElementById('svcSum').textContent=fr(tot);return tot;
+}
+
+/* ══ MATERIAL TABLE ══════════════════════════════════════ */
+function addMat(type){
+  const defaults={sheet:{title:'MDF 16mm',unit:'ورق',rate:9000000},sqm:{title:'برش متر مربع',unit:'متر مربع',rate:0},meter:{title:'برش متر طول',unit:'متر طول',rate:150000}};
+  const d=defaults[type]||defaults.sqm;
+  mats.push({id:Date.now(),...d,type,qty:1});recalc();
+}
+function renderMat(){
+  const tb=document.getElementById('matTbl');if(!tb)return 0;
+  let h='',tot=0;
+  const matOpts=Object.keys(MAT_LIST).map(k=>`<option value="${k}">${k}</option>`).join('');
+  mats.forEach((r,i)=>{const a=num(r.qty)*num(r.rate);tot+=a;
+    const uLabel=r.type==='sheet'?'ورق':r.type==='sqm'?'متر مربع':'متر طول';
+    h+=`<tr style="background:${i%2===0?'#f0fdf4':'#fff'}"><td class="td" style="color:#aaa;font-size:11px">${i+1}</td>
+    <td class="td"><select style="padding:4px 6px;border:1.5px solid #bfcad6;border-radius:6px;font-size:11px;background:#fff;min-width:140px" onchange="mats[${i}].title=this.value;mats[${i}].rate=MAT_LIST[this.value]||0;recalc()">
+      ${Object.keys(MAT_LIST).map(k=>`<option value="${k}"${r.title===k?' selected':''}>${k}</option>`).join('')}
+    </select></td>
+    <td class="td" style="font-size:11px;color:#065f46;font-weight:600">${uLabel}</td>
+    <td class="td"><div class="vf" style="justify-content:center"><input type="number" value="${r.qty||1}" oninput="mats[${i}].qty=num(this.value);recalc()" style="min-width:65px;direction:ltr;text-align:left"><button class="mic" onclick="vmA(mats,${i},'qty',true,recalc)">🎙</button></div></td>
+    <td class="td"><div class="vf" style="justify-content:center"><input type="number" value="${r.rate||0}" oninput="mats[${i}].rate=num(this.value);recalc()" style="min-width:85px;direction:ltr;text-align:left"><button class="mic" onclick="vmA(mats,${i},'rate',true,recalc)">🎙</button></div></td>
+    <td class="td" style="font-weight:700;color:#065f46;min-width:85px">${a?fr(a):'—'}</td>
+    <td class="td"><button onclick="mats.splice(${i},1);recalc()" style="background:none;border:none;color:#ef4444;font-size:18px;cursor:pointer;padding:0">×</button></td>
+    </tr>`;
+  });
+  tb.innerHTML=h;document.getElementById('matSum').textContent=fr(tot);return tot;
+}
+
+/* ══ PAYMENT TABLE ═══════════════════════════════════════ */
+function addPay(){pays.push({id:Date.now(),date:getCurrentDate(),type:'نقدی',desc:'',amount:0});recalc();}
+function renderPay(){
+  const tb=document.getElementById('payTbl');if(!tb)return 0;
+  let h='',tot=0;
+  pays.forEach((r,i)=>{tot+=num(r.amount);
+    h+=`<tr style="background:${i%2===0?'#eef2ff':'#fff'}"><td class="td" style="color:#aaa;font-size:11px">${i+1}</td>
+    <td class="td"><div class="vf" style="justify-content:center"><input value="${esc(r.date)}" oninput="pays[${i}].date=this.value" style="min-width:90px;text-align:center"><button class="mic" onclick="vmA(pays,${i},'date',false)">🎙</button></div></td>
+    <td class="td"><select style="padding:4px 6px;border:1.5px solid #bfcad6;border-radius:6px;font-size:11px;background:#fff;min-width:115px" onchange="pays[${i}].type=this.value">
+      ${PAY_TYPES.map(t=>`<option${r.type===t?' selected':''}>${t}</option>`).join('')}
+      <option${r.type==='خرج روزانه'?' selected':''}>خرج روزانه</option>
+    </select></td>
+    <td class="td"><div class="vf" style="justify-content:center"><input value="${esc(r.desc)}" oninput="pays[${i}].desc=this.value" placeholder="شرح..." style="min-width:100px"><button class="mic" onclick="vmA(pays,${i},'desc',false)">🎙</button></div></td>
+    <td class="td"><div class="vf" style="justify-content:center"><input type="number" value="${r.amount||0}" oninput="pays[${i}].amount=num(this.value);recalc()" style="min-width:90px;direction:ltr;text-align:left"><button class="mic" onclick="vmA(pays,${i},'amount',true,recalc)">🎙</button></div></td>
+    <td class="td"><button onclick="pays.splice(${i},1);recalc()" style="background:none;border:none;color:#ef4444;font-size:18px;cursor:pointer;padding:0">×</button></td>
+    </tr>`;
+  });
+  tb.innerHTML=h;document.getElementById('paySum').textContent=fr(tot);return tot;
+}
+
+/* ══ RECALC ══════════════════════════════════════════════ */
+function recalc(){
+  const sT=renderSvc(),mT=renderMat(),pT=renderPay();
+  const prev=num(document.getElementById('ePrev')?.value||0);
+  const disc=num(document.getElementById('eDisc')?.value||0);
+  const debt=sT+mT+prev;
+  const afterDisc=debt-(debt*disc/100);
+  const final=Math.max(0,afterDisc-pT);
+  const s=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  s('prevSum',fr(prev));s('s_svc',fr(sT));s('s_mat',fr(mT));s('s_prev',fr(prev));
+  s('s_debt',fr(debt));s('s_pay',fr(pT));s('tBal',fr(afterDisc));s('tFin',fr(final));
+}
+
+/* ══ CUSTOMER SUGGEST ════════════════════════════════════ */
+function onCI(){
+  const val=document.getElementById('eCust').value;
+  const cu=[...new Set(DB.map(i=>i.customerName))].filter(c=>c&&c.includes(val)&&c!==val);
+  const box=document.getElementById('custSug');
+  if(cu.length&&val.trim()){box.innerHTML=cu.map(s=>`<div class="si" onclick="selC('${escJ(s)}')">${esc(s)}</div>`).join('');box.style.display='block';}
+  else box.style.display='none';
+  checkDailyExpenses();
+}
+function selC(name){
+  document.getElementById('eCust').value=name;
+  document.getElementById('custSug').style.display='none';
+  const prev=DB.filter(i=>i.customerName===name).sort((a,b)=>b.id-a.id)[0];
+  const pb=Number(prev?.finalAmount)||0;
+  document.getElementById('ePrev').value=pb;
+  recalc();
+  checkDailyExpenses();
+  if(pb>0)toast(`بدهی قبلی ${fc(pb)} ریال بارگذاری شد`);
+}
+
+/* ══ SAVE ════════════════════════════════════════════════ */
+function saveInv(){
+  const sT=svcs.reduce((s,r)=>s+num(r.rate)*num(r.qty),0);
+  const mT=mats.reduce((s,r)=>s+num(r.qty)*num(r.rate),0);
+  const pT=pays.reduce((s,r)=>s+num(r.amount),0);
+  const prev=num(document.getElementById('ePrev').value||0);
+  const disc=num(document.getElementById('eDisc').value||0);
+  const debt=sT+mT+prev;
+  const final=Math.max(0,(debt-debt*disc/100)-pT);
+  const dateStr=document.getElementById('eDate').value||'';
+  const parts=dateStr.split('/');
+  const inv={id:activeId,customerName:document.getElementById('eCust').value,number:document.getElementById('eNum').value,
+    date:dateStr,month:parseInt(parts[1])||12,year:parseInt(parts[0])||1404,
+    notes:document.getElementById('eNotes').value,discountPercent:disc,prevDebt:prev,
+    svcs:JSON.parse(JSON.stringify(svcs)),mats:JSON.parse(JSON.stringify(mats)),pays:JSON.parse(JSON.stringify(pays)),
+    svcTotal:sT,matTotal:mT,payTotal:pT,totalDebt:debt,finalAmount:final};
+  const idx=DB.findIndex(i=>i.id===activeId);
+  if(idx>=0)DB[idx]=inv;else{DB.push(inv);CTR++;}
+  save();toast('فاکتور ذخیره شد ✓');show('list');
+}
+function delInv(id){if(!confirm('حذف این فاکتور؟'))return;DB=DB.filter(i=>i.id!==id);save();renderList();toast('حذف شد');}
+
+/* ══ PREVIEW ═════════════════════════════════════════════ */
+function openPrev(id){activeId=id;buildPrev(DB.find(i=>i.id===id));show('prev');}
+function buildPrev(inv){
+  document.getElementById('pvN').textContent=inv.customerName||'';
+  document.getElementById('pvY').textContent=(inv.date||'').split('/')[0]||'';
+  document.getElementById('pvNum').textContent=inv.number||'';
+  document.getElementById('pvDate').textContent=inv.date||'';
+  const sT=Number(inv.svcTotal)||0,mT=Number(inv.matTotal)||0,pT=Number(inv.payTotal)||0;
+  const prev=Number(inv.prevDebt)||0,disc=Number(inv.discountPercent)||0;
+  const debt=Number(inv.totalDebt)||0,fin=Number(inv.finalAmount)||0;
+  let body='';
+
+  if(inv.svcs?.length && sT>0){
+    const activeSvcs=inv.svcs.filter(r=>num(r.rate)*num(r.qty)>0);
+    if(activeSvcs.length){
+      body+=`<div style="margin-bottom:11px"><div style="background:#1e3050;color:#f5c842;padding:7px 12px;font-size:12px;font-weight:700;border-radius:6px 6px 0 0">خدمات برش کاری</div>
+      <table style="box-shadow:0 2px 8px rgba(0,0,0,.08)"><thead><tr><th class="th">#</th><th class="th" style="text-align:right;padding-right:10px">عنوان</th><th class="th">واحد</th><th class="th">نرخ</th><th class="th">تعداد</th><th class="th">مبلغ</th></tr></thead><tbody>`;
+      activeSvcs.forEach((r,i)=>{const a=num(r.rate)*num(r.qty);body+=`<tr style="background:${i%2===0?'#fff':'#f0f7ff'}"><td class="td" style="color:#999;font-size:11px">${i+1}</td><td class="tdr">${esc(r.title||'')}</td><td class="td">${esc(r.unit||'')}</td><td class="td">${fr(r.rate)}</td><td class="td">${r.qty||0}</td><td class="td" style="font-weight:700">${fr(a)}</td></tr>`;});
+      body+=`</tbody></table><div style="padding:5px 10px;background:#dbeafe;font-size:12px;font-weight:700;color:#1e40af;text-align:left;border-radius:0 0 6px 6px">جمع: ${fr(sT)}</div></div>`;
+    }
+  }
+
+  if(inv.mats?.length && mT>0){
+    const activeMats=inv.mats.filter(r=>num(r.qty)*num(r.rate)>0);
+    if(activeMats.length){
+      body+=`<div style="margin-bottom:11px"><div style="background:#064e3b;color:#6ee7b7;padding:7px 12px;font-size:12px;font-weight:700;border-radius:6px 6px 0 0">متریال / ورق MDF</div>
+      <table style="box-shadow:0 2px 8px rgba(0,0,0,.08)"><thead><tr><th class="th">#</th><th class="th" style="text-align:right;padding-right:10px">نوع</th><th class="th">واحد</th><th class="th">نرخ</th><th class="th">تعداد</th><th class="th">مبلغ</th></tr></thead><tbody>`;
+      activeMats.forEach((r,i)=>{const a=num(r.qty)*num(r.rate);const ul=r.type==='sheet'?'ورق':r.type==='sqm'?'متر مربع':'متر طول';body+=`<tr style="background:${i%2===0?'#fff':'#f0fdf4'}"><td class="td" style="color:#999;font-size:11px">${i+1}</td><td class="tdr">${esc(r.title||'')}</td><td class="td">${ul}</td><td class="td">${fr(r.rate)}</td><td class="td">${r.qty||0}</td><td class="td" style="font-weight:700">${fr(a)}</td></tr>`;});
+      body+=`</tbody></table><div style="padding:5px 10px;background:#d1fae5;font-size:12px;font-weight:700;color:#065f46;text-align:left;border-radius:0 0 6px 6px">جمع متریال: ${fr(mT)}</div></div>`;
+    }
+  }
+
+  if(inv.pays?.length && pT>0){
+    const activePays=inv.pays.filter(r=>num(r.amount)>0);
+    if(activePays.length){
+      body+=`<div style="margin-bottom:11px"><div style="background:#1e1b4b;color:#a5b4fc;padding:7px 12px;font-size:12px;font-weight:700;border-radius:6px 6px 0 0">پرداختی&zwnj;های روزانه / لحظه&zwnj;ای</div>
+      <table style="box-shadow:0 2px 8px rgba(0,0,0,.08)"><thead><tr><th class="th">#</th><th class="th">تاریخ</th><th class="th">نوع</th><th class="th">شرح</th><th class="th">مبلغ</th></tr></thead><tbody>`;
+      activePays.forEach((r,i)=>{body+=`<tr style="background:${i%2===0?'#fff':'#eef2ff'}"><td class="td" style="color:#999;font-size:11px">${i+1}</td><td class="td">${esc(r.date||'')}</td><td class="td">${esc(r.type||'')}</td><td class="td">${esc(r.desc||'')}</td><td class="td" style="font-weight:700;color:#3730a3">${fr(num(r.amount))}</td></tr>`;});
+      body+=`</tbody></table><div style="padding:5px 10px;background:#c7d2fe;font-size:12px;font-weight:700;color:#3730a3;text-align:left;border-radius:0 0 6px 6px">جمع پرداختی: ${fr(pT)}</div></div>`;
+    }
+  }
+
+  body+=`<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-top:4px">
+    <div style="flex:1;min-width:150px;background:rgba(255,255,255,.65);border-radius:10px;padding:11px;min-height:60px">
+      <div style="font-weight:700;color:#09111f;margin-bottom:6px;border-bottom:1px solid #9ab8d0;padding-bottom:5px;font-size:12px">توضیحات</div>
+      <div style="font-size:12px;color:#374151;line-height:1.8">${esc(inv.notes||'—')}</div>
+    </div>
+    <div style="min-width:255px">`;
+  
+  if(sT>0)body+=`<div style="display:flex;justify-content:space-between;background:#dbeafe;padding:6px 11px;border-radius:6px;margin-bottom:4px;font-size:12px"><span style="color:#1e40af">خدمات برش</span><span style="font-weight:700;color:#1e40af">${fr(sT)}</span></div>`;
+  if(mT>0)body+=`<div style="display:flex;justify-content:space-between;background:#d1fae5;padding:6px 11px;border-radius:6px;margin-bottom:4px;font-size:12px"><span style="color:#065f46">متریال</span><span style="font-weight:700;color:#065f46">${fr(mT)}</span></div>`;
+  if(prev>0)body+=`<div style="display:flex;justify-content:space-between;background:#fef3c7;padding:6px 11px;border-radius:6px;margin-bottom:4px;font-size:12px"><span style="color:#92400e">بدهی قبلی</span><span style="font-weight:700;color:#92400e">${fr(prev)}</span></div>`;
+  
+  body+=`<div style="display:flex;justify-content:space-between;background:#fef2f2;padding:6px 11px;border-radius:6px;margin-bottom:4px;font-size:12px"><span style="color:var(--red);font-weight:700">جمع بدهکاری</span><span style="font-weight:700;color:var(--red)">${fr(debt)}</span></div>`;
+  
+  if(pT>0)body+=`<div style="display:flex;justify-content:space-between;background:#e0e7ff;padding:6px 11px;border-radius:6px;margin-bottom:4px;font-size:12px"><span style="color:#3730a3">جمع پرداختی</span><span style="font-weight:700;color:#3730a3">${fr(pT)}</span></div>`;
+  if(disc>0)body+=`<div style="display:flex;justify-content:space-between;background:#fef9c3;padding:6px 11px;border-radius:6px;margin-bottom:4px;font-size:12px"><span style="color:#713f12">تخفیف</span><span style="font-weight:700;color:#713f12">${disc}%</span></div>`;
+  
+  body+=`<div style="display:flex;justify-content:space-between;background:#09111f;padding:11px 14px;border-radius:8px;color:#fff"><span style="font-weight:700;font-size:14px">مانده نهایی</span><span style="font-weight:900;font-size:16px;color:var(--g1)">${fr(fin)}</span></div>
+    </div>
+  </div>`;
+  document.getElementById('pvBody').innerHTML=body;
+}
+
+/* ══ IMAGE EXPORT ═════════════════════════════════════════ */
+async function doImg(){
+  if(!window.html2canvas){toast('لطفاً صبر کنید...');setTimeout(doImg,1500);return;}
+  toast('در حال تهیه تصویر...');
+  try{
+    const el=document.getElementById('pa');
+    const c=await html2canvas(el,{scale:2,useCORS:true,allowTaint:true,backgroundColor:'#d5e5f5',logging:false});
+    const a=document.createElement('a');const inv=DB.find(i=>i.id===activeId);
+    a.download=`invoice-${inv?.number||'cnc'}.png`;a.href=c.toDataURL('image/png');a.click();
+    toast('تصویر دانلود شد ✓');
+  }catch(e){toast('خطا: '+e.message);}
+}
+
+/* ══ VOICE ════════════════════════════════════════════════ */
+function _vs(btn,isNum,cb){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert('مرورگر از صدا پشتیبانی نمی&zwnj;کند');return;}
+  if(btn._a){btn._r?.stop();return;}
+  const r=new SR();r.lang='fa-IR';r.continuous=false;r.interimResults=false;
+  r.onstart=()=>{btn.classList.add('on');btn._a=true;btn._r=r;};
+  r.onresult=e=>{let t=e.results[0][0].transcript;if(isNum)t=pfa(t);cb(t);btn.classList.remove('on');btn._a=false;};
+  r.onerror=r.onend=()=>{btn.classList.remove('on');btn._a=false;};
+  r.start();
+}
+function voiceFor(id,isNum,cb){_vs(event.currentTarget,isNum,t=>{const el=document.getElementById(id);if(el){el.value=t;el.dispatchEvent(new Event('input'));}if(cb)cb();});}
+function vmA(arr,idx,key,isNum,cb){_vs(event.currentTarget,isNum,t=>{arr[idx][key]=isNum?(parseFloat(pfa(t))||0):t;recalc();if(cb)cb();});}
+
+/* ══ INIT ═════════════════════════════════════════════════ */
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#custSug')&&!e.target.closest('#eCust'))document.getElementById('custSug').style.display='none';
+  if(!e.target.closest('#expSug')&&!e.target.closest('#qTitle'))document.getElementById('expSug').style.display='none';
+  if(!e.target.closest('#expCustSug')&&!e.target.closest('#qCust'))document.getElementById('expCustSug').style.display='none';
+});
+load();renderList();
+</script>
+</body>
+</html>
